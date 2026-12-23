@@ -29,6 +29,7 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
         <button data-mode="orbit" type="button">全景</button>
       </div>
       <div class="hud-mini-group">
+        <button id="hud-social" type="button" title="社交中心">♡</button>
         <button id="hud-quality" type="button" title="画质设置">⚙</button>
         <button id="hud-audio" type="button" title="音效开关">♪</button>
         <button id="hud-visible" type="button" title="隐藏界面 (H)">◐</button>
@@ -56,6 +57,36 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
         <div class="hud-modal-title">星尘传送门 <span>选择已点亮的目的地</span></div>
         <div class="hud-modal-list" id="hud-teleport-list"></div>
         <button class="hud-modal-close" id="hud-teleport-close" type="button">关闭 (Esc)</button>
+      </div>
+    </div>
+
+    <div class="hud-modal" id="hud-social-modal" aria-hidden="true">
+      <div class="hud-modal-card social-card">
+        <div class="hud-modal-title">社交中心 <span>旅者的留言板</span></div>
+        <div class="social-stats">
+          <div class="social-stat">
+            <div class="social-stat-num" id="social-visits">42</div>
+            <div class="social-stat-label">总访问</div>
+          </div>
+          <div class="social-stat">
+            <div class="social-stat-num" id="social-online">5</div>
+            <div class="social-stat-label">在线</div>
+          </div>
+          <div class="social-stat like-stat" id="social-like-btn">
+            <div class="social-stat-num" id="social-likes">0</div>
+            <div class="social-stat-label"><span id="social-like-text">♡ 点赞</span></div>
+          </div>
+        </div>
+        <div class="social-guestbook">
+          <div class="social-guestbook-title">💌 留言板</div>
+          <div class="social-message-list" id="social-message-list"></div>
+          <div class="social-message-form">
+            <input type="text" id="social-name-input" placeholder="你的昵称" maxlength="12" />
+            <input type="text" id="social-text-input" placeholder="留下一句话吧～" maxlength="80" />
+            <button id="social-send-btn" type="button">发送</button>
+          </div>
+        </div>
+        <button class="hud-modal-close" id="hud-social-close" type="button">关闭 (Esc)</button>
       </div>
     </div>
   `;
@@ -134,6 +165,126 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
   });
   root.querySelector('#hud-visible').addEventListener('click', () => toggleVisible());
   root.querySelector('#hud-teleport-close').addEventListener('click', () => closeTeleport());
+
+  // 社交面板
+  const socialBtn = $('hud-social');
+  const socialModal = $('hud-social-modal');
+  const socialClose = $('hud-social-close');
+  const socialLikeBtn = $('social-like-btn');
+  const socialLikesEl = $('social-likes');
+  const socialLikeText = $('social-like-text');
+  const socialVisitsEl = $('social-visits');
+  const socialOnlineEl = $('social-online');
+  const socialMsgList = $('social-message-list');
+  const socialNameInput = $('social-name-input');
+  const socialTextInput = $('social-text-input');
+  const socialSendBtn = $('social-send-btn');
+
+  let socialMgr = null;
+
+  function openSocial() {
+    socialModal.classList.add('open');
+    socialModal.setAttribute('aria-hidden', 'false');
+    if (window.__social && !socialMgr) {
+      socialMgr = window.__social;
+      socialMgr.subscribe(updateSocialUI);
+    }
+    updateOnlineCount();
+  }
+
+  function closeSocial() {
+    socialModal.classList.remove('open');
+    socialModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function updateSocialUI(data) {
+    socialLikesEl.textContent = data.likes;
+    socialVisitsEl.textContent = data.totalVisits;
+    socialLikeText.textContent = data.liked ? '❤ 已点赞' : '♡ 点赞';
+    socialLikeBtn.classList.toggle('liked', data.liked);
+
+    // 更新留言列表
+    socialMsgList.innerHTML = '';
+    const messages = data.messages.slice(0, 12);
+    for (const msg of messages) {
+      const el = document.createElement('div');
+      el.className = 'social-message';
+      el.innerHTML = `
+        <div class="social-message-avatar" style="background:${msg.color}">${msg.name.charAt(0)}</div>
+        <div class="social-message-body">
+          <div class="social-message-head"><span class="social-message-name">${escapeHtml(msg.name)}</span><span class="social-message-time">${formatTime(msg.time)}</span></div>
+          <div class="social-message-text">${escapeHtml(msg.text)}</div>
+        </div>
+      `;
+      socialMsgList.appendChild(el);
+    }
+  }
+
+  function updateOnlineCount() {
+    if (socialMgr) {
+      socialOnlineEl.textContent = socialMgr.getOnlineCount();
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function formatTime(ts) {
+    const diff = Date.now() - ts;
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return '刚刚';
+    if (mins < 60) return `${mins}分钟前`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}小时前`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}天前`;
+    const date = new Date(ts);
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+
+  socialBtn.addEventListener('click', () => {
+    if (socialModal.classList.contains('open')) {
+      closeSocial();
+    } else {
+      closeTeleport();
+      openSocial();
+    }
+  });
+  socialClose.addEventListener('click', closeSocial);
+
+  socialLikeBtn.addEventListener('click', () => {
+    if (socialMgr && socialMgr.like()) {
+      showToast('感谢点赞！✨', 'special');
+    } else if (socialMgr) {
+      showToast('你已经点过赞啦～', 'normal');
+    }
+  });
+
+  socialSendBtn.addEventListener('click', () => {
+    if (!socialMgr) return;
+    const name = socialNameInput.value.trim();
+    const text = socialTextInput.value.trim();
+    if (!text) {
+      showToast('说点什么吧～', 'normal');
+      return;
+    }
+    if (socialMgr.addMessage(name, text)) {
+      socialTextInput.value = '';
+      showToast('留言成功！💌', 'special');
+    }
+  });
+
+  socialTextInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') socialSendBtn.click();
+  });
+
+  // 定期更新在线人数
+  setInterval(() => {
+    if (socialModal.classList.contains('open')) updateOnlineCount();
+  }, 15000);
 
   function toggleVisible() {
     hudVisible = !hudVisible;
@@ -303,8 +454,12 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
     showToast,
     openTeleport,
     closeTeleport,
+    openSocial,
+    closeSocial,
     toggleVisible,
     get teleportOpen() { return modal.classList.contains('open'); },
+    get socialOpen() { return socialModal.classList.contains('open'); },
+    get anyModalOpen() { return modal.classList.contains('open') || socialModal.classList.contains('open'); },
     get visible() { return hudVisible; },
     get state() { return lastState; }
   };

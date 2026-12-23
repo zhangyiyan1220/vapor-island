@@ -9,6 +9,7 @@ import { setupInteraction } from './core/interaction.js';
 import { createNavigation } from './core/navigation.js';
 import { M, updateMaterialQuality } from './core/materials.js';
 import { initPerformance, getSettings, updateFpsTracking, getQuality, setQuality, isAutoMode, setAutoMode, getAverageFps, QUALITY_LEVELS } from './core/performance.js';
+import { createSocialManager } from './core/social.js';
 
 import { terrainHeight } from './world/terrain.js';
 import { createTerrain } from './world/terrain.js';
@@ -553,8 +554,12 @@ window.addEventListener('keydown', (event) => {
     progression.interact();
   } else if (event.code === 'KeyH') {
     hud.toggleVisible();
-  } else if (event.code === 'Escape' && hud.teleportOpen) {
-    hud.closeTeleport();
+  } else if (event.code === 'Escape') {
+    if (hud.teleportOpen) {
+      hud.closeTeleport();
+    } else if (hud.socialOpen) {
+      hud.closeSocial();
+    }
   }
 });
 
@@ -568,7 +573,7 @@ registerUpdate((dt) => {
     interiors.active ? `${interiors.active.name} · 室内` : null
   );
   hud.setLockHint(
-    navigation.mode === 'first' && !navigation.first.locked && !hud.teleportOpen
+    navigation.mode === 'first' && !navigation.first.locked && !hud.anyModalOpen
   );
 
   const focusX = navigation.mode === 'orbit' ? controls.target.x : pos.x;
@@ -644,6 +649,10 @@ window.__quality = {
   getFps: getAverageFps,
   levels: QUALITY_LEVELS
 };
+
+// 社交模块
+const socialMgr = createSocialManager();
+window.__social = socialMgr;
 
 const clock = new THREE.Clock();
 function animate() {
