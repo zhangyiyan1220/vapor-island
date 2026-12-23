@@ -197,14 +197,22 @@ export function createProgression({ chests, shards, portals, interactHooks = [],
     }
     let best = null;
     let bestD = Infinity;
+    // 宝箱
     for (const item of chests) {
       if (state.chests.has(item.id)) continue;
       const d = Math.hypot(x - item.x, z - item.z);
       if (d < 6.2 && d < bestD) { bestD = d; best = { kind: 'chest', item, d }; }
     }
+    // 传送门
     for (const item of portals) {
       const d = Math.hypot(x - item.x, z - item.z);
       if (d < 7.5 && d < bestD) { bestD = d; best = { kind: 'portal', item, d }; }
+    }
+    // 星尘水晶（提示用，自动拾取）
+    for (const item of shards) {
+      if (state.collectedShards.has(item.id)) continue;
+      const d = Math.hypot(x - item.x, z - item.z);
+      if (d < 8 && d < bestD) { bestD = d; best = { kind: 'shard', item, d }; }
     }
     return best;
   }
@@ -280,8 +288,10 @@ export function createProgression({ chests, shards, portals, interactHooks = [],
       prompt = near.kind === 'hook'
         ? { key: 'E', text: near.text }
         : near.kind === 'chest'
-          ? { key: 'E', text: '开启宝箱' }
-          : { key: 'E', text: state.portals.has(near.item.island) ? `传送 · ${near.item.name}` : `点亮传送门 · ${near.item.name}` };
+          ? { key: 'E', text: '开启宝箱 ◈' }
+          : near.kind === 'shard'
+            ? { key: '', text: '✦ 星尘水晶' }
+            : { key: 'E', text: state.portals.has(near.item.island) ? `传送 · ${near.item.name}` : `点亮传送门 · ${near.item.name}` };
     } else {
       prompt = null;
     }

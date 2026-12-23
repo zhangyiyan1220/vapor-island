@@ -2,61 +2,61 @@
 const QUALITY_PRESETS = {
   low: {
     name: '流畅优先',
-    pixelRatio: 1,
+    pixelRatio: 0.85,
     antialias: false,
     shadowMap: 'basic',
-    shadowMapSize: 512,
-    shadowEnabled: true,
+    shadowMapSize: 256,
+    shadowEnabled: false,
     physicallyCorrectLights: false,
     toneMapping: 'linear',
-    bloomEnabled: true,
-    bloomResolution: 0.2,
-    bloomStrength: 0.28,
-    fogDensity: 0.0005,
-    cloudCount: 16,
-    fireflyCount: 0.25,
-    veggieCullDistance: 80,
-    islandCullDistance: 100,
+    bloomEnabled: false,
+    bloomResolution: 0.15,
+    bloomStrength: 0.2,
+    fogDensity: 0.0009,
+    cloudCount: 10,
+    fireflyCount: 0.15,
+    veggieCullDistance: 60,
+    islandCullDistance: 80,
     glassPhysical: false,
     softShadows: false
   },
   medium: {
     name: '平衡画质',
-    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.1),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 1),
     antialias: false,
     shadowMap: 'basic',
-    shadowMapSize: 1024,
+    shadowMapSize: 512,
     shadowEnabled: true,
     physicallyCorrectLights: false,
     toneMapping: 'aces',
     bloomEnabled: true,
-    bloomResolution: 0.33,
-    bloomStrength: 0.35,
-    fogDensity: 0.0006,
-    cloudCount: 28,
-    fireflyCount: 0.5,
-    veggieCullDistance: 120,
-    islandCullDistance: 140,
+    bloomResolution: 0.25,
+    bloomStrength: 0.3,
+    fogDensity: 0.0007,
+    cloudCount: 20,
+    fireflyCount: 0.4,
+    veggieCullDistance: 100,
+    islandCullDistance: 120,
     glassPhysical: false,
     softShadows: false
   },
   high: {
     name: '精美画质',
-    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.15),
     antialias: true,
     shadowMap: 'pcf',
-    shadowMapSize: 1536,
+    shadowMapSize: 1024,
     shadowEnabled: true,
     physicallyCorrectLights: false,
     toneMapping: 'aces',
     bloomEnabled: true,
-    bloomResolution: 0.45,
-    bloomStrength: 0.4,
-    fogDensity: 0.00072,
-    cloudCount: 40,
-    fireflyCount: 0.8,
-    veggieCullDistance: 160,
-    islandCullDistance: 180,
+    bloomResolution: 0.4,
+    bloomStrength: 0.38,
+    fogDensity: 0.0006,
+    cloudCount: 32,
+    fireflyCount: 0.7,
+    veggieCullDistance: 140,
+    islandCullDistance: 160,
     glassPhysical: false,
     softShadows: true
   }
@@ -77,14 +77,14 @@ function detectInitialQuality() {
   const cores = (navigator.hardwareConcurrency || 4);
   const pixelRatio = window.devicePixelRatio || 1;
 
-  // 更保守的默认设置，优先保证流畅
-  if (isMobile || memory <= 4 || cores <= 4 || pixelRatio >= 2) {
+  // 非常保守的默认设置，优先保证流畅
+  if (isMobile || memory <= 8 || cores <= 6 || pixelRatio >= 1.5) {
     return 'low';
   }
-  if (memory >= 16 && cores >= 8 && pixelRatio <= 1.25) {
+  if (memory >= 16 && cores >= 8 && pixelRatio <= 1.1) {
     return 'high';
   }
-  return 'medium';
+  return 'low'; // 大多数设备默认低画质
 }
 
 export function initPerformance() {

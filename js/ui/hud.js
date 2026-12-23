@@ -38,7 +38,7 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
 
     <div class="hud-toast-wrap" id="hud-toasts"></div>
     <div id="hud-crosshair" aria-hidden="true"></div>
-    <div id="hud-lock-hint" aria-hidden="true">点击画面锁定视角</div>
+    <div id="hud-lock-hint" aria-hidden="true">按住鼠标拖拽转视角 · 双击锁定</div>
 
     <div class="hud-interact" id="hud-interact"><kbd>E</kbd><span></span></div>
 
