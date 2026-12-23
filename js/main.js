@@ -40,6 +40,7 @@ import { createPalmTree } from './assets/palm-tree.js';
 import { createBush } from './assets/bush.js';
 import { createFlower } from './assets/flower.js';
 import { createGrassTuft } from './assets/grass-tuft.js';
+import { createBatchedGrass, createBatchedFlowers, createBatchedBushes } from './core/instanced-vegetation.js';
 import { createSearchlight } from './assets/searchlight.js';
 import { createCloud } from './assets/cloud.js';
 import { createPlayerCharacter } from './assets/player-character.js';
@@ -207,15 +208,19 @@ for (const [x, z, height, lean] of LAYOUT.palmTrees) {
   place(createPalmTree({ height, lean, seed: Math.floor(x * 13 + z * 7 + 500) }), x, z);
   colliders.push({ x, z, r: 1.2, yMax: 30 });
 }
-for (const [x, z, rand] of SCATTER.bushes) {
-  place(createBush({ scale: 0.8 + rand * 0.8, seed: Math.floor(rand * 10000) }), x, z, { veggie: true });
-}
-for (const [x, z, rand] of SCATTER.flowers) {
-  place(createFlower({ color: rand > 0.5 ? 'pink' : 'cream', scale: 0.7 + rand * 0.7 }), x, z, { veggie: true });
-}
-for (const [x, z, rand] of SCATTER.grass) {
-  place(createGrassTuft({ seed: Math.floor(rand * 10000), scale: 0.7 + rand * 0.8 }), x, z, { veggie: true });
-}
+// 主城岛批量植被（InstancedMesh 大幅减少 draw call）
+const centralBushes = createBatchedBushes(SCATTER.bushes);
+islandContent.get('central').add(centralBushes);
+veggies.push({ object: centralBushes, x: 0, z: 0 });
+
+const centralFlowers = createBatchedFlowers(SCATTER.flowers);
+islandContent.get('central').add(centralFlowers);
+veggies.push({ object: centralFlowers, x: 0, z: 0 });
+
+const centralGrass = createBatchedGrass(SCATTER.grass);
+islandContent.get('central').add(centralGrass);
+veggies.push({ object: centralGrass, x: 0, z: 0 });
+
 for (const [x, z] of SCATTER.streetlights) {
   place(createStreetlight(), x, z);
 }
@@ -315,15 +320,18 @@ for (const isl of ISLANDS) {
   }
 
   const scatter = scatterForIsland(isl);
-  for (const [x, z, rand] of scatter.bushes) {
-    place(createBush({ scale: 0.8 + rand * 0.9, seed: Math.floor(rand * 10000) }), x, z, { veggie: true });
-  }
-  for (const [x, z, rand] of scatter.flowers) {
-    place(createFlower({ color: rand > 0.5 ? 'pink' : 'cream', scale: 0.7 + rand * 0.8 }), x, z, { veggie: true });
-  }
-  for (const [x, z, rand] of scatter.grass) {
-    place(createGrassTuft({ seed: Math.floor(rand * 10000), scale: 0.7 + rand * 0.9 }), x, z, { veggie: true });
-  }
+  // 外围岛屿批量植被（InstancedMesh）
+  const islBushes = createBatchedBushes(scatter.bushes);
+  islandContent.get(isl.id).add(islBushes);
+  veggies.push({ object: islBushes, x: isl.x, z: isl.z });
+
+  const islFlowers = createBatchedFlowers(scatter.flowers);
+  islandContent.get(isl.id).add(islFlowers);
+  veggies.push({ object: islFlowers, x: isl.x, z: isl.z });
+
+  const islGrass = createBatchedGrass(scatter.grass);
+  islandContent.get(isl.id).add(islGrass);
+  veggies.push({ object: islGrass, x: isl.x, z: isl.z });
 
   // 区域主题地标
   const landmark = createLandmark(isl.id);

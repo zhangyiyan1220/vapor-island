@@ -5,23 +5,43 @@ const QUALITY_PRESETS = {
     pixelRatio: 1,
     antialias: false,
     shadowMap: 'basic',
-    shadowMapSize: 1024,
+    shadowMapSize: 512,
     shadowEnabled: true,
     physicallyCorrectLights: false,
     toneMapping: 'linear',
     bloomEnabled: true,
-    bloomResolution: 0.25,
-    bloomStrength: 0.3,
-    fogDensity: 0.0006,
-    cloudCount: 24,
-    fireflyCount: 0.4,
-    veggieCullDistance: 100,
-    islandCullDistance: 120,
+    bloomResolution: 0.2,
+    bloomStrength: 0.28,
+    fogDensity: 0.0005,
+    cloudCount: 16,
+    fireflyCount: 0.25,
+    veggieCullDistance: 80,
+    islandCullDistance: 100,
     glassPhysical: false,
     softShadows: false
   },
   medium: {
     name: '平衡画质',
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.1),
+    antialias: false,
+    shadowMap: 'basic',
+    shadowMapSize: 1024,
+    shadowEnabled: true,
+    physicallyCorrectLights: false,
+    toneMapping: 'aces',
+    bloomEnabled: true,
+    bloomResolution: 0.33,
+    bloomStrength: 0.35,
+    fogDensity: 0.0006,
+    cloudCount: 28,
+    fireflyCount: 0.5,
+    veggieCullDistance: 120,
+    islandCullDistance: 140,
+    glassPhysical: false,
+    softShadows: false
+  },
+  high: {
+    name: '精美画质',
     pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
     antialias: true,
     shadowMap: 'pcf',
@@ -30,34 +50,14 @@ const QUALITY_PRESETS = {
     physicallyCorrectLights: false,
     toneMapping: 'aces',
     bloomEnabled: true,
-    bloomResolution: 0.4,
-    bloomStrength: 0.38,
+    bloomResolution: 0.45,
+    bloomStrength: 0.4,
     fogDensity: 0.00072,
-    cloudCount: 36,
-    fireflyCount: 0.7,
-    veggieCullDistance: 140,
-    islandCullDistance: 165,
+    cloudCount: 40,
+    fireflyCount: 0.8,
+    veggieCullDistance: 160,
+    islandCullDistance: 180,
     glassPhysical: false,
-    softShadows: true
-  },
-  high: {
-    name: '精美画质',
-    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
-    antialias: true,
-    shadowMap: 'pcfsoft',
-    shadowMapSize: 2048,
-    shadowEnabled: true,
-    physicallyCorrectLights: true,
-    toneMapping: 'aces',
-    bloomEnabled: true,
-    bloomResolution: 0.5,
-    bloomStrength: 0.42,
-    fogDensity: 0.00072,
-    cloudCount: 48,
-    fireflyCount: 1.0,
-    veggieCullDistance: 180,
-    islandCullDistance: 200,
-    glassPhysical: true,
     softShadows: true
   }
 };
@@ -77,10 +77,11 @@ function detectInitialQuality() {
   const cores = (navigator.hardwareConcurrency || 4);
   const pixelRatio = window.devicePixelRatio || 1;
 
-  if (isMobile || memory <= 2 || cores <= 2) {
+  // 更保守的默认设置，优先保证流畅
+  if (isMobile || memory <= 4 || cores <= 4 || pixelRatio >= 2) {
     return 'low';
   }
-  if (memory >= 8 && cores >= 8 && pixelRatio <= 1.5) {
+  if (memory >= 16 && cores >= 8 && pixelRatio <= 1.25) {
     return 'high';
   }
   return 'medium';
@@ -130,12 +131,12 @@ export function setAutoMode(enabled) {
   }
 }
 
-// FPS 自适应降级
-const FPS_CHECK_INTERVAL = 5; // 每 5 秒检查一次
-const FPS_LOW_THRESHOLD = 25; // 低于此值考虑降级
-const FPS_HIGH_THRESHOLD = 55; // 高于此值考虑升级
+// FPS 自适应降级 - 更敏感的检测
+const FPS_CHECK_INTERVAL = 3; // 每 3 秒检查一次（更频繁）
+const FPS_LOW_THRESHOLD = 30; // 低于此值考虑降级
+const FPS_HIGH_THRESHOLD = 58; // 高于此值考虑升级
 const MAX_DOWNGRADE_STEPS = 2;
-const MAX_UPGRADE_STEPS = 2;
+const MAX_UPGRADE_STEPS = 1;
 
 export function updateFpsTracking(dt) {
   frameCount++;
@@ -144,11 +145,11 @@ export function updateFpsTracking(dt) {
   if (now - lastFpsCheck >= FPS_CHECK_INTERVAL) {
     const fps = frameCount / (now - lastFpsCheck);
     fpsHistory.push(fps);
-    if (fpsHistory.length > 6) fpsHistory.shift();
+    if (fpsHistory.length > 4) fpsHistory.shift();
     frameCount = 0;
     lastFpsCheck = now;
 
-    if (autoMode && fpsHistory.length >= 3) {
+    if (autoMode && fpsHistory.length >= 2) {
       const avgFps = fpsHistory.reduce((a, b) => a + b, 0) / fpsHistory.length;
 
       if (avgFps < FPS_LOW_THRESHOLD && downgradeCount < MAX_DOWNGRADE_STEPS) {
