@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { M } from '../core/materials.js';
+import { shadowize } from '../core/geometry.js';
 import { mulberry32 } from '../core/textures.js';
 import { createCloud } from '../assets/cloud.js';
 import { registerUpdate } from '../core/animation.js';
@@ -62,12 +63,12 @@ export function createCloudSea() {
   const rand = mulberry32(9123);
   const driftClouds = new THREE.Group();
   driftClouds.name = 'cloud-sea-puffs';
-  for (let i = 0; i < 96; i++) {
+  for (let i = 0; i < 48; i++) {
     const x = (rand() - 0.5) * 1100;
     const z = (rand() - 0.5) * 1100;
     const cloud = createCloud({
       scale: 3.2 + rand() * 5.6,
-      puffs: 4 + Math.floor(rand() * 4),
+      puffs: 3 + Math.floor(rand() * 3),
       seed: 1200 + i,
       tint: i % 6 === 0 ? 'pink' : 'cream'
     });
@@ -77,6 +78,7 @@ export function createCloudSea() {
     cloud.userData.phase = rand() * Math.PI * 2;
     driftClouds.add(cloud);
   }
+  shadowize(driftClouds, false, false);
   group.add(driftClouds);
 
   registerUpdate((dt, elapsed) => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { M } from '../core/materials.js';
-import { mesh, sphere } from '../core/geometry.js';
+import { mesh, sphere, shadowize } from '../core/geometry.js';
 import { mulberry32 } from '../core/textures.js';
 
 export function createCloud({ scale = 1, puffs = 8, seed = 1, tint = 'cream' } = {}) {
@@ -27,5 +27,6 @@ export function createCloud({ scale = 1, puffs = 8, seed = 1, tint = 'cream' } =
   core.scale.set(1.7, 0.58, 1.3);
   group.add(core);
 
+  shadowize(group, false, false);
   return group;
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { M } from '../core/materials.js';
-import { mesh, sphere } from '../core/geometry.js';
+import { mesh, sphere, shadowize } from '../core/geometry.js';
 import { mulberry32 } from '../core/textures.js';
 import { ISLANDS } from './world-config.js';
 import { islandEdgeRadius } from './terrain.js';
@@ -24,7 +24,7 @@ function buildIslandBase(isl) {
   tip.scale.set(1.25, 0.62, 1.12);
   group.add(tip);
 
-  const lobeCount = isl.id === 'central' ? 34 : 26;
+  const lobeCount = isl.id === 'central' ? 30 : 18;
   for (let i = 0; i < lobeCount; i++) {
     const angle = (i / lobeCount) * Math.PI * 2 + rand() * 0.16;
     const radius = islandEdgeRadius(isl, angle) * (0.86 + rand() * 0.18);
@@ -38,7 +38,7 @@ function buildIslandBase(isl) {
     group.add(lobe);
   }
 
-  const puffCount = isl.id === 'central' ? 26 : 20;
+  const puffCount = isl.id === 'central' ? 22 : 14;
   for (let i = 0; i < puffCount; i++) {
     const angle = (i / puffCount) * Math.PI * 2 + rand() * 0.3;
     const radius = islandEdgeRadius(isl, angle) * (0.98 + rand() * 0.03);
@@ -52,6 +52,7 @@ function buildIslandBase(isl) {
     group.add(puff);
   }
 
+  shadowize(group, false, false);
   return group;
 }
 

@@ -11,7 +11,7 @@ export function createLights(scene) {
   const sunset = new THREE.DirectionalLight('#ffc9a0', 1.72);
   sunset.position.set(-92, 104, 58);
   sunset.castShadow = true;
-  sunset.shadow.mapSize.set(4096, 4096);
+  sunset.shadow.mapSize.set(2048, 2048);
   sunset.shadow.camera.left = -125;
   sunset.shadow.camera.right = 125;
   sunset.shadow.camera.top = 125;

@@ -60,6 +60,16 @@ const { composer, resize } = createPostFX(renderer, scene, camera);
 const focusables = [];
 const colliders = [];
 const veggies = [];
+const islandContent = new Map(ISLANDS.map((isl) => [isl.id, new THREE.Group()]));
+for (const g of islandContent.values()) scene.add(g);
+function nearestIslandId(x, z) {
+  let best = ISLANDS[0], bd = Infinity;
+  for (const isl of ISLANDS) {
+    const d = (x - isl.x) ** 2 + (z - isl.z) ** 2;
+    if (d < bd) { bd = d; best = isl; }
+  }
+  return best.id;
+}
 let progression;
 const interiors = createInteriorManager(scene, {
   onRoomCreated: (entry) => progression && progression.applySavedToEntities([entry.chestEntity, ...entry.shardEntities])
@@ -102,10 +112,10 @@ function addBoxCollider(object) {
 function place(object, x, z, { y = 0, rot = 0, collide = false, veggie = false } = {}) {
   object.position.set(x, terrainHeight(x, z) + y, z);
   object.rotation.y = rot;
-  scene.add(object);
+  islandContent.get(nearestIslandId(x, z)).add(object);
   if (object.userData.focus) focusables.push(object);
   if (collide) addBoxCollider(object);
-  if (veggie) veggies.push({ object, x, z });
+  if (veggie) { veggies.push({ object, x, z }); object.traverse((c) => { if (c.isMesh) c.castShadow = false; }); }
   return object;
 }
 
@@ -564,6 +574,20 @@ registerUpdate((dt) => {
   }
 }, 96);
 
+// ---------------- 按岛屿距离裁剪远处内容，保证大世界流畅 ----------------
+let cullAccum = 0;
+registerUpdate((dt) => {
+  cullAccum += dt;
+  if (cullAccum < 0.35) return;
+  cullAccum = 0;
+  const fx = navigation.mode === "orbit" ? controls.target.x : navigation.player.position.x;
+  const fz = navigation.mode === "orbit" ? controls.target.z : navigation.player.position.z;
+  for (const isl of ISLANDS) {
+    const d = Math.hypot(fx - isl.x, fz - isl.z);
+    islandContent.get(isl.id).visible = d < isl.radius + 165;
+  }
+}, 97);
+
 window.addEventListener('resize', () => {
   const width = window.innerWidth;
   const height = window.innerHeight;
@@ -586,4 +610,12 @@ window.__world = {
   navigation, progression, hud, colliders, interiors,
   chests: chestEntities, shards: shardEntities, portals: portalEntities
 };
+for (const isl of ISLANDS) {
+  const d = Math.hypot(spawn.x - isl.x, spawn.z - isl.z);
+  islandContent.get(isl.id).visible = d < isl.radius + 165;
+}
+for (const isl of ISLANDS) {
+  const d = Math.hypot(spawn.x - isl.x, spawn.z - isl.z);
+  islandContent.get(isl.id).visible = d < isl.radius + 165;
+}
 animate();
