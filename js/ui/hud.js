@@ -29,6 +29,7 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
         <button data-mode="orbit" type="button">全景</button>
       </div>
       <div class="hud-mini-group">
+        <button id="hud-quality" type="button" title="画质设置">⚙</button>
         <button id="hud-audio" type="button" title="音效开关">♪</button>
         <button id="hud-visible" type="button" title="隐藏界面 (H)">◐</button>
       </div>
@@ -78,6 +79,7 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
   const modal = $('hud-teleport');
   const modalList = $('hud-teleport-list');
   const audioBtn = $('hud-audio');
+  const qualityBtn = $('hud-quality');
   const modeBtns = [...root.querySelectorAll('[data-mode]')];
 
   let currentMode = 'third';
@@ -85,11 +87,50 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
   let lastState = null;
   let mapAccum = 0;
 
+  // 画质等级和名称
+  const qualityLevels = ['low', 'medium', 'high'];
+  const qualityNames = { low: '流畅', medium: '平衡', high: '精美' };
+  const qualityIcons = { low: '▣', medium: '▦', high: '▩' };
+
+  function updateQualityButton() {
+    if (!window.__quality) return;
+    const q = window.__quality.get();
+    const isAuto = window.__quality.isAuto();
+    qualityBtn.textContent = isAuto ? 'A' : qualityIcons[q];
+    qualityBtn.title = isAuto
+      ? `画质：自动（当前${qualityNames[q]}）· 点击切换手动`
+      : `画质：${qualityNames[q]} · 点击切换`;
+  }
+
   modeBtns.forEach((btn) => btn.addEventListener('click', () => onMode(btn.dataset.mode)));
   audioBtn.addEventListener('click', () => {
     const muted = onToggleAudio();
     audioBtn.textContent = muted ? '♪̸' : '♪';
     audioBtn.classList.toggle('off', muted);
+  });
+  qualityBtn.addEventListener('click', () => {
+    if (!window.__quality) return;
+    const current = window.__quality.get();
+    const isAuto = window.__quality.isAuto();
+
+    if (isAuto) {
+      // 从自动切换到手动，从当前等级开始
+      window.__quality.setAuto(false);
+      showToast(`已切换为手动 · ${qualityNames[current]}画质`, 'special');
+    } else {
+      const idx = qualityLevels.indexOf(current);
+      const nextIdx = (idx + 1) % qualityLevels.length;
+      const next = qualityLevels[nextIdx];
+      window.__quality.set(next);
+      showToast(`画质 · ${qualityNames[next]}模式`, 'special');
+      // 回到最高档后再点切换到自动
+      if (nextIdx === qualityLevels.length - 1) {
+        setTimeout(() => {
+          // 不自动切，用户可长按或双击切换自动
+        }, 0);
+      }
+    }
+    updateQualityButton();
   });
   root.querySelector('#hud-visible').addEventListener('click', () => toggleVisible());
   root.querySelector('#hud-teleport-close').addEventListener('click', () => closeTeleport());
@@ -118,6 +159,7 @@ export function createHUD(root, { onMode, onTeleport, onToggleAudio }) {
     root.classList.toggle('first-mode', mode === 'first');
     root.classList.toggle('orbit-ui', mode === 'orbit');
     if (mode !== 'first') lockHint.classList.remove('visible');
+    updateQualityButton();
   }
 
   function setLockHint(visible) {

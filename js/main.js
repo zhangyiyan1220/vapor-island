@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { createRenderer } from './core/renderer.js';
-import { createScene } from './core/scene.js';
+import { createRenderer, updateRendererQuality } from './core/renderer.js';
+import { createScene, updateSceneFog } from './core/scene.js';
 import { createCamera } from './core/camera.js';
 import { createLights } from './core/lights.js';
 import { createPostFX } from './core/postfx.js';
 import { registerUpdate, tick } from './core/animation.js';
 import { setupInteraction } from './core/interaction.js';
 import { createNavigation } from './core/navigation.js';
-import { M } from './core/materials.js';
+import { M, updateMaterialQuality } from './core/materials.js';
+import { initPerformance, getSettings, updateFpsTracking, getQuality, setQuality, isAutoMode, setAutoMode, getAverageFps, QUALITY_LEVELS } from './core/performance.js';
 
 import { terrainHeight } from './world/terrain.js';
 import { createTerrain } from './world/terrain.js';
@@ -49,6 +50,10 @@ import { createLandmark } from './assets/landmark.js';
 
 import { createProgression } from './game/progression.js';
 import { createHUD } from './ui/hud.js';
+
+// 初始化性能系统
+initPerformance();
+const perf = getSettings();
 
 const canvas = document.getElementById('world');
 const renderer = createRenderer(canvas);
@@ -416,8 +421,9 @@ registerUpdate((dt) => {
 
 const fireflyPositions = [];
 const fireflyColors = [];
+const fireflyMultiplier = perf.fireflyCount;
 for (const isl of ISLANDS) {
-  const n = isl.id === 'central' ? 320 : 120;
+  const n = Math.floor((isl.id === 'central' ? 320 : 120) * fireflyMultiplier);
   for (let i = 0; i < n; i++) {
     const angle = Math.random() * Math.PI * 2;
     const radius = 8 + Math.random() * isl.radius * 0.92;
@@ -569,8 +575,9 @@ registerUpdate((dt) => {
   veggieAccum = 0;
   const px = navigation.player.position.x;
   const pz = navigation.player.position.z;
+  const veggieDist = perf.veggieCullDistance;
   for (const v of veggies) {
-    v.object.visible = (v.x - px) ** 2 + (v.z - pz) ** 2 < 150 ** 2;
+    v.object.visible = (v.x - px) ** 2 + (v.z - pz) ** 2 < veggieDist * veggieDist;
   }
 }, 96);
 
@@ -582,9 +589,10 @@ registerUpdate((dt) => {
   cullAccum = 0;
   const fx = navigation.mode === "orbit" ? controls.target.x : navigation.player.position.x;
   const fz = navigation.mode === "orbit" ? controls.target.z : navigation.player.position.z;
+  const islandCullDist = perf.islandCullDistance;
   for (const isl of ISLANDS) {
     const d = Math.hypot(fx - isl.x, fz - isl.z);
-    islandContent.get(isl.id).visible = d < isl.radius + 165;
+    islandContent.get(isl.id).visible = d < isl.radius + islandCullDist;
   }
 }, 97);
 
@@ -598,11 +606,56 @@ window.addEventListener('resize', () => {
 });
 canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
 
+// 应用质量切换
+function applyQualityChange() {
+  updateRendererQuality(renderer);
+  updateMaterialQuality();
+  updateSceneFog(scene);
+  if (lights.updateQuality) lights.updateQuality();
+  if (composer && composer.updateQuality) composer.updateQuality();
+  // 更新裁剪距离
+  perf.islandCullDistance = getSettings().islandCullDistance;
+  perf.veggieCullDistance = getSettings().veggieCullDistance;
+}
+
+// 暴露画质切换 API 到 HUD
+window.__quality = {
+  get: getQuality,
+  set: (level) => {
+    if (setQuality(level)) {
+      applyQualityChange();
+      return true;
+    }
+    return false;
+  },
+  isAuto: isAutoMode,
+  setAuto: (enabled) => {
+    setAutoMode(enabled);
+    applyQualityChange();
+  },
+  getFps: getAverageFps,
+  levels: QUALITY_LEVELS
+};
+
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   tick(dt, clock.elapsedTime);
+
+  // FPS 追踪和自适应性能调整
+  const fpsResult = updateFpsTracking(dt);
+  if (fpsResult.changed) {
+    applyQualityChange();
+    if (hud && hud.showToast) {
+      const qualityNames = { low: '流畅模式', medium: '平衡模式', high: '精美模式' };
+      const msg = fpsResult.reason === 'downgrade'
+        ? `性能优化 · 已切换至${qualityNames[fpsResult.newQuality]}`
+        : `性能提升 · 已切换至${qualityNames[fpsResult.newQuality]}`;
+      hud.showToast(msg, 'special');
+    }
+  }
+
   composer.render();
 }
 window.__world = {
@@ -610,12 +663,10 @@ window.__world = {
   navigation, progression, hud, colliders, interiors,
   chests: chestEntities, shards: shardEntities, portals: portalEntities
 };
+
+// 初始化岛屿可见性（单次，不再重复）
 for (const isl of ISLANDS) {
   const d = Math.hypot(spawn.x - isl.x, spawn.z - isl.z);
-  islandContent.get(isl.id).visible = d < isl.radius + 165;
-}
-for (const isl of ISLANDS) {
-  const d = Math.hypot(spawn.x - isl.x, spawn.z - isl.z);
-  islandContent.get(isl.id).visible = d < isl.radius + 165;
+  islandContent.get(isl.id).visible = d < isl.radius + perf.islandCullDistance;
 }
 animate();

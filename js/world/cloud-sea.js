@@ -4,9 +4,10 @@ import { shadowize } from '../core/geometry.js';
 import { mulberry32 } from '../core/textures.js';
 import { createCloud } from '../assets/cloud.js';
 import { registerUpdate } from '../core/animation.js';
+import { getSettings } from '../core/performance.js';
 
 function cloudSeaTexture() {
-  const size = 512;
+  const size = 256; // 从 512 降低到 256，节省内存
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -19,7 +20,7 @@ function cloudSeaTexture() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 100; i++) { // 从 160 减少到 100
     const x = rand() * size;
     const y = rand() * size;
     const r = 24 + rand() * 90;
@@ -41,6 +42,7 @@ function cloudSeaTexture() {
 }
 
 export function createCloudSea() {
+  const perf = getSettings();
   const group = new THREE.Group();
   group.name = 'cloud-sea';
 
@@ -63,7 +65,9 @@ export function createCloudSea() {
   const rand = mulberry32(9123);
   const driftClouds = new THREE.Group();
   driftClouds.name = 'cloud-sea-puffs';
-  for (let i = 0; i < 48; i++) {
+  const cloudCount = perf.cloudCount;
+
+  for (let i = 0; i < cloudCount; i++) {
     const x = (rand() - 0.5) * 1100;
     const z = (rand() - 0.5) * 1100;
     const cloud = createCloud({

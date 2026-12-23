@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getSettings } from './performance.js';
 import {
   tileTexture,
   facadeTextures,
@@ -28,6 +29,40 @@ function facadeMaterial(textures, roughness = 0.22, metalness = 0.32) {
   });
 }
 
+function createGlassMaterial() {
+  const perf = getSettings();
+  if (perf.glassPhysical) {
+    return new THREE.MeshPhysicalMaterial({
+      color: '#BFE4F0', roughness: 0.07, metalness: 0.08,
+      transmission: 0.55, thickness: 1.6, ior: 1.46,
+      clearcoat: 0.7, clearcoatRoughness: 0.08,
+      transparent: true, opacity: 0.94, side: THREE.DoubleSide
+    });
+  }
+  // 低/中画质使用标准材质模拟玻璃效果，性能更好
+  return new THREE.MeshStandardMaterial({
+    color: '#BFE4F0', roughness: 0.15, metalness: 0.3,
+    transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+    envMapIntensity: 1.2
+  });
+}
+
+function createGlassDarkMaterial() {
+  const perf = getSettings();
+  if (perf.glassPhysical) {
+    return new THREE.MeshPhysicalMaterial({
+      color: '#3B4C63', roughness: 0.12, metalness: 0.22,
+      transmission: 0.18, thickness: 1.0, ior: 1.5,
+      clearcoat: 0.85, clearcoatRoughness: 0.06
+    });
+  }
+  // 低/中画质使用标准材质
+  return new THREE.MeshStandardMaterial({
+    color: '#3B4C63', roughness: 0.2, metalness: 0.35,
+    transparent: true, opacity: 0.92
+  });
+}
+
 export const M = {
   cream: new THREE.MeshStandardMaterial({ color: '#FFF5F0', roughness: 0.82, metalness: 0.0 }),
   creamWarm: new THREE.MeshStandardMaterial({ color: '#FFEADF', roughness: 0.78, metalness: 0.0 }),
@@ -46,17 +81,8 @@ export const M = {
   brass: new THREE.MeshStandardMaterial({ color: '#D9B57E', roughness: 0.3, metalness: 0.82 }),
   darkMetal: new THREE.MeshStandardMaterial({ color: '#5C5A63', roughness: 0.36, metalness: 0.72 }),
 
-  glass: new THREE.MeshPhysicalMaterial({
-    color: '#BFE4F0', roughness: 0.07, metalness: 0.08,
-    transmission: 0.55, thickness: 1.6, ior: 1.46,
-    clearcoat: 0.7, clearcoatRoughness: 0.08,
-    transparent: true, opacity: 0.94, side: THREE.DoubleSide
-  }),
-  glassDark: new THREE.MeshPhysicalMaterial({
-    color: '#3B4C63', roughness: 0.12, metalness: 0.22,
-    transmission: 0.18, thickness: 1.0, ior: 1.5,
-    clearcoat: 0.85, clearcoatRoughness: 0.06
-  }),
+  glass: null, // 延迟创建
+  glassDark: null, // 延迟创建
   windowGlass: new THREE.MeshStandardMaterial({
     color: '#4C6B86', roughness: 0.12, metalness: 0.35,
     emissive: '#FFD98A', emissiveIntensity: 0.55
@@ -92,6 +118,10 @@ export const M = {
   cloudShade: new THREE.MeshStandardMaterial({ color: '#F1DCE2', roughness: 0.95, metalness: 0, transparent: true, opacity: 0.9 })
 };
 
+// 延迟初始化玻璃材质
+M.glass = createGlassMaterial();
+M.glassDark = createGlassDarkMaterial();
+
 export const SCREEN_MAPS = { synth: screenSynth, city: screenCity, face: screenFace };
 
 export function neonMaterial(color, intensity = 1.6) {
@@ -116,6 +146,7 @@ export function createScreenMaterial(map, speed = 1) {
       }
     `,
     fragmentShader: `
+      precision mediump float;
       uniform sampler2D uMap;
       uniform float uTime;
       uniform float uSpeed;
@@ -133,4 +164,22 @@ export function createScreenMaterial(map, speed = 1) {
       }
     `
   });
+}
+
+// 更新材质质量（用于动态切换）
+export function updateMaterialQuality() {
+  const newGlass = createGlassMaterial();
+  const newGlassDark = createGlassDarkMaterial();
+
+  // 复制新材质属性到现有材质（保持引用不变）
+  if (M.glass && M.glass.isMaterial) {
+    M.glass.copy(newGlass);
+  } else {
+    M.glass = newGlass;
+  }
+  if (M.glassDark && M.glassDark.isMaterial) {
+    M.glassDark.copy(newGlassDark);
+  } else {
+    M.glassDark = newGlassDark;
+  }
 }

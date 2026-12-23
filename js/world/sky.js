@@ -4,8 +4,10 @@ import { mesh, box } from '../core/geometry.js';
 import { crescentTexture, mulberry32 } from '../core/textures.js';
 import { createCloud } from '../assets/cloud.js';
 import { registerUpdate } from '../core/animation.js';
+import { getSettings } from '../core/performance.js';
 
 export function createSky() {
+  const perf = getSettings();
   const group = new THREE.Group();
   group.name = 'sky';
 
@@ -28,6 +30,7 @@ export function createSky() {
       }
     `,
     fragmentShader: `
+      precision mediump float;
       uniform vec3 uTop;
       uniform vec3 uMid;
       uniform vec3 uHorizon;
@@ -57,14 +60,18 @@ export function createSky() {
     `
   });
 
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1600, 64, 40), skyMaterial);
+  // 减少天球分段数
+  const domeSeg = perf.pixelRatio <= 1 ? 32 : 48;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1600, domeSeg, Math.floor(domeSeg * 0.6)), skyMaterial);
   dome.frustumCulled = false;
   group.add(dome);
 
   const rand = mulberry32(77);
   const starPositions = [];
   const starColors = [];
-  for (let i = 0; i < 1100; i++) {
+  // 根据画质减少星星数量
+  const starCount = Math.floor(1100 * (perf.pixelRatio <= 1 ? 0.5 : 0.8));
+  for (let i = 0; i < starCount; i++) {
     const theta = rand() * Math.PI * 2;
     const y = 0.04 + rand() * 0.95;
     const r = Math.sqrt(1 - y * y);
@@ -100,9 +107,10 @@ export function createSky() {
   moon.scale.set(320, 320, 1);
   group.add(moon);
 
-  // 流星
+  // 减少流星数量
+  const meteorCount = perf.pixelRatio <= 1 ? 4 : 7;
   const meteors = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < meteorCount; i++) {
     const trail = new THREE.Mesh(
       new THREE.CylinderGeometry(0.06, 0.9, 26, 6),
       new THREE.MeshBasicMaterial({
@@ -124,10 +132,12 @@ export function createSky() {
     group.add(trail);
   }
 
+  // 减少远处城市建筑数量
+  const cityCount = Math.floor(180 * (perf.pixelRatio <= 1 ? 0.5 : 0.7));
   const cityGroup = new THREE.Group();
   cityGroup.name = 'distant-city';
-  for (let i = 0; i < 180; i++) {
-    const angle = (i / 180) * Math.PI * 2 + rand() * 0.03;
+  for (let i = 0; i < cityCount; i++) {
+    const angle = (i / cityCount) * Math.PI * 2 + rand() * 0.03;
     const radius = 640 + rand() * 220;
     const height = 16 + rand() * 46;
     const width = 10 + rand() * 22;
@@ -153,12 +163,14 @@ export function createSky() {
   }
   group.add(cityGroup);
 
+  // 减少天空漂浮云朵数量
+  const skyCloudCount = Math.floor(42 * (perf.pixelRatio <= 1 ? 0.4 : 0.7));
   const driftingClouds = new THREE.Group();
   driftingClouds.name = 'sky-clouds';
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < skyCloudCount; i++) {
     const cloud = createCloud({
       scale: 2.2 + rand() * 4.4,
-      puffs: 6 + Math.floor(rand() * 5),
+      puffs: 4 + Math.floor(rand() * 4),
       seed: 300 + i,
       tint: i % 5 === 0 ? 'pink' : 'cream'
     });
