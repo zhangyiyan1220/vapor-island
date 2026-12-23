@@ -92,3 +92,24 @@
 - 点击右上角「第一人称」按钮或按 `V` 进入；点击画面锁定鼠标，移动鼠标环视
 - `W/A/S/D` 行走，`Shift` 奔跑，`空格` 跳跃
 - 按 `V` 或 `Esc` 返回全景轨道视角（相机回到切换前的位置）
+
+---
+
+## 阶段 10 — 大世界探索版（v3 · 星尘纪元）
+
+- [x] 步骤 50｜备份 v2 上线版本为 `vapor-island-v2-fp/`，重写 `LAYOUT.md` 为七岛大世界布局
+- [x] 步骤 51｜`world/world-config.js`：七座岛屿、12 条桥梁、区域配色与主题配置
+- [x] 步骤 52｜`world/terrain.js` 升级为全局多岛高度场（主城高度 100% 兼容）+ 独立岛屿地形网格
+- [x] 步骤 53｜`world/island.js` 扩展为多岛奶油云瓣基座；`world/bridges.js` 弧形云桥与护栏路灯
+- [x] 步骤 54｜`world/cloud-sea.js` 全图云海层；`world/sky.js` 扩至 1600 半径，增加极光、流星、远景城市
+- [x] 步骤 55｜`assets/player-character.js` 主控形象「小奶油」，独立部件 + 待机/行走/奔跑/跳跃动画
+- [x] 步骤 56｜`core/third-person.js` 肩后跟随相机（环视、缩放、避障）与 `core/navigation.js` 三模式统一
+- [x] 步骤 57｜`assets/treasure-chest.js` 精致宝箱与开盖动画；`assets/stardust-shard.js` 星尘水晶
+- [x] 步骤 58｜`assets/portal.js` 区域传送门；`assets/landmark.js` 六座区域主题地标
+- [x] 步骤 59｜`world/world-layout.js` 外围六岛的精细资产分布
+- [x] 步骤 60｜`game/progression.js` 宝箱/星尘/区域发现/任务链/存档/Web Audio 音效
+- [x] 步骤 61｜`ui/hud.js` 游戏 HUD、实时小地图、交互提示、传送菜单
+- [x] 步骤 62｜重写 `main.js` 组装全部系统，优化光影与距离可见性
+- [x] 步骤 63｜浏览器验收两种视角、宝箱、星尘、传送门、小地图，推送更新 GitHub Pages
+
+- [x] 步骤 64｜可进入建筑内景：42 座建筑门口标识 + 按需生成的精细室内房间、室内宝箱与星尘、进出交互

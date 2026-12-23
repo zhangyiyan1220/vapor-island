@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export function createCamera(canvas) {
-  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 1400);
+  const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 3200);
   camera.position.set(94, 62, 120);
 
   const controls = new OrbitControls(camera, canvas);
@@ -14,7 +14,7 @@ export function createCamera(canvas) {
   controls.panSpeed = 0.7;
   controls.screenSpacePanning = true;
   controls.minDistance = 18;
-  controls.maxDistance = 280;
+  controls.maxDistance = 900;
   controls.minPolarAngle = 0.12;
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.update();

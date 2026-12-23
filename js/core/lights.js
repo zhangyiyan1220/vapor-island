@@ -33,5 +33,14 @@ export function createLights(scene) {
   rim.position.set(20, 34, 96);
   scene.add(rim);
 
-  return { hemi, ambient, sunset, fill, rim };
+  // 阴影相机跟随焦点，保证大世界任何位置都有 4096 高精度阴影
+  function follow(x, z) {
+    sunset.position.set(x - 92, 104, z + 58);
+    sunset.target.position.set(x, 6, z);
+    sunset.target.updateMatrixWorld();
+    fill.position.set(x + 74, 52, z - 78);
+    rim.position.set(x + 20, 34, z + 96);
+  }
+
+  return { hemi, ambient, sunset, fill, rim, follow };
 }
